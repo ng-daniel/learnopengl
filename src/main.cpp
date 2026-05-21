@@ -1,25 +1,36 @@
 #include <iostream>
+#include <cmath>
+
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
 void framebuffer_size_callback(GLFWwindow * window, int width, int height);
 void processInput(GLFWwindow * window);
 
-const char * vertexShaderSource = "#version 330 core\n"
+const char * vertexShaderSource = 
+  "#version 330 core\n"
   "layout (location = 0) in vec3 aPos;\n"
+  "layout (location = 1) in vec3 aColor;\n"
+  "\n"
+  "out vec3 ourColor;\n"
+  "\n"
   "void main()\n"
   "{\n"
-  "   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
-  "}\0";
+  "   gl_Position = vec4(aPos, 1.0);\n"
+  "   ourColor = aColor;\n"
+  "}\n";
 
-const char * fragmentShaderSource = "#version 330 core\n"
+const char * fragmentShaderSource = 
+  "#version 330 core\n"
+  "in vec3 ourColor;\n"
   "out vec4 FragColor;\n"
   "void main()\n"
   "{\n"
-  "    FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f);\n"
+  "    FragColor = vec4(ourColor, 1.0);\n"
   "}\n";
 
-const char * fragmentShaderSource2 = "#version 330 core\n"
+const char * fragmentShaderSource2 = 
+  "#version 330 core\n"
   "out vec4 FragColor;\n"
   "void main()\n"
   "{\n"
@@ -49,7 +60,10 @@ int main() {
   glViewport(0, 0, 800, 600);
   glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
-  // vertex + fragment shaders
+  //
+  // SHADER SHENANIGANS vertex + fragment shaders
+  //
+
   int success;
   char infoLog[512];
 
@@ -96,51 +110,41 @@ int main() {
   glDeleteShader(fragmentShader);
   glDeleteShader(fragmentShader2);
 
-  float triangleA[] = {
-    -0.5, -0.5, 0.0,
-    -0.25, 0.5, 0.0,
-    0.0, -0.5, 0.0
+  //
+  // VERTEX SHENANIGANS, VAO, VBO, EBO
+  //
+
+  // the main triangle, contains position and color data
+  float triangleC[] = {
+     0.5, -0.5, 0.0,  1.0, 0.0, 0.0,
+     0.0,  0.5, 0.0,  0.0, 1.0, 0.0,
+    -0.5, -0.5, 0.0,  0.0, 0.0, 1.0,
   };
-  float triangleB[] = {
-    0.0, -0.5, 0.0,
-    0.25, 0.5, 0.0,
-    0.5, -0.5, 0.0
-  };
-  unsigned int indicesA[] = {
-    0, 1, 2
-  };
-  unsigned int indicesB[] = {
+  float indicesA[] {
     0, 1, 2
   };
 
   // configure vertex array obj, vertex buffer obj, element buffer obj
 
-  const int N_OBJS = 2;
-  unsigned int VAO[2], VBO[2], EBO[2];
-  glGenVertexArrays(2, VAO);
-  glGenBuffers(2, VBO);
-  glGenBuffers(2, EBO);
+  unsigned int VAO, VBO, EBO;
+  glGenVertexArrays(1, &VAO);
+  glGenBuffers(1, &VBO);
+  glGenBuffers(1, &EBO);
 
-  glBindVertexArray(VAO[0]);
-  glBindBuffer(GL_ARRAY_BUFFER, VBO[0]);
-  glBufferData(GL_ARRAY_BUFFER, sizeof(triangleA), triangleA, GL_STATIC_DRAW);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO[0]);
+  glBindVertexArray(VAO);
+  glBindBuffer(GL_ARRAY_BUFFER, VBO);
+  glBufferData(GL_ARRAY_BUFFER, sizeof(triangleC), triangleC, GL_STATIC_DRAW);
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
   glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indicesA), indicesA, GL_STATIC_DRAW);
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
   glEnableVertexAttribArray(0);
+
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
+  glEnableVertexAttribArray(1);
+
   glBindBuffer(GL_ARRAY_BUFFER, 0);
   glBindVertexArray(0);
-
-  glBindVertexArray(VAO[1]);
-  glBindBuffer(GL_ARRAY_BUFFER, VBO[1]);
-  glBufferData(GL_ARRAY_BUFFER, sizeof(triangleB), triangleB, GL_STATIC_DRAW);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO[1]);
-  glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indicesB), indicesB, GL_STATIC_DRAW);
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-  glEnableVertexAttribArray(0);
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
-  glBindVertexArray(0);
-
 
   // toggle wireframe mode
   // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
@@ -154,16 +158,20 @@ int main() {
     glClearColor(0.1f, 0.2f, 0.2f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    for (int i = 0; i < N_OBJS; i++) {
-      if (i % 2 == 0) {
-        glUseProgram(shaderProgram);
-      } else {
-        glUseProgram(shaderProgram2);
-      }
-      glBindVertexArray(VAO[i]);
-      glDrawArrays(GL_TRIANGLES, 0, 6);
-      // glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-    }
+    glUseProgram(shaderProgram);
+
+    // new shader color value stuff
+    // float timeValue = glfwGetTime();
+    // float greenValue = (sin(timeValue) / 2.0f) + 0.5f;
+    // int vertexColorLocation = glGetUniformLocation(shaderProgram, "ourColor");
+    //if (vertexColorLocation == -1) {
+    //  std::cout << "ERROR: Can't find uniform location" << std::endl;
+    //}
+    //glUniform4f(vertexColorLocation, 0.0f, greenValue, 0.0f, 1.0f);
+
+    // render triangle
+    glBindVertexArray(VAO);
+    glDrawArrays(GL_TRIANGLES, 0, 6);
 
     // swap buffers (double buffer rendering) and call events
     glfwSwapBuffers(window);
