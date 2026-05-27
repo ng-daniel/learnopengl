@@ -4,6 +4,8 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
+#include "shader.h"
+
 void framebuffer_size_callback(GLFWwindow * window, int width, int height);
 void processInput(GLFWwindow * window);
 
@@ -16,7 +18,7 @@ const char * vertexShaderSource =
   "\n"
   "void main()\n"
   "{\n"
-  "   gl_Position = vec4(aPos, 1.0);\n"
+  "   gl_Position = vec4(aPos*-1, 1.0);\n"
   "   ourColor = aColor;\n"
   "}\n";
 
@@ -110,6 +112,7 @@ int main() {
   glDeleteShader(fragmentShader);
   glDeleteShader(fragmentShader2);
 
+
   //
   // VERTEX SHENANIGANS, VAO, VBO, EBO
   //
@@ -120,7 +123,7 @@ int main() {
      0.0,  0.5, 0.0,  0.0, 1.0, 0.0,
     -0.5, -0.5, 0.0,  0.0, 0.0, 1.0,
   };
-  float indicesA[] {
+  float indicesA[] = {
     0, 1, 2
   };
 
