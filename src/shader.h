@@ -45,7 +45,7 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath) {
     vShaderFile.close();
     fShaderFile.close();
     // convert stream into string
-    vertexCode   = vShaderStream.str();
+    vertexCode = vShaderStream.str();
     fragmentCode = fShaderStream.str();		
   }
   catch(std::ifstream::failure e) {

@@ -9,36 +9,8 @@
 void framebuffer_size_callback(GLFWwindow * window, int width, int height);
 void processInput(GLFWwindow * window);
 
-const char * vertexShaderSource = 
-  "#version 330 core\n"
-  "layout (location = 0) in vec3 aPos;\n"
-  "layout (location = 1) in vec3 aColor;\n"
-  "\n"
-  "out vec3 ourColor;\n"
-  "\n"
-  "void main()\n"
-  "{\n"
-  "   gl_Position = vec4(aPos*-1, 1.0);\n"
-  "   ourColor = aColor;\n"
-  "}\n";
-
-const char * fragmentShaderSource = 
-  "#version 330 core\n"
-  "in vec3 ourColor;\n"
-  "out vec4 FragColor;\n"
-  "void main()\n"
-  "{\n"
-  "    FragColor = vec4(ourColor, 1.0);\n"
-  "}\n";
-
-const char * fragmentShaderSource2 = 
-  "#version 330 core\n"
-  "out vec4 FragColor;\n"
-  "void main()\n"
-  "{\n"
-  "    FragColor = vec4(1.0f, 1.0f, 0.2f, 1.0f);\n"
-  "}\n";
-
+const char * vertexShaderUrl = "src/shader.vert";
+const char * fragmentShaderUrl = "src/shader.frag";
 
 int main() {
   glfwInit();
@@ -66,52 +38,8 @@ int main() {
   // SHADER SHENANIGANS vertex + fragment shaders
   //
 
-  int success;
-  char infoLog[512];
-
-  unsigned int vertexShader;
-  vertexShader = glCreateShader(GL_VERTEX_SHADER);
-  glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
-  glCompileShader(vertexShader);
-
-  unsigned int fragmentShader;
-  fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-  glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
-  glCompileShader(fragmentShader);
-
-  unsigned int fragmentShader2;
-  fragmentShader2 = glCreateShader(GL_FRAGMENT_SHADER);
-  glShaderSource(fragmentShader2, 1, &fragmentShaderSource2, NULL);
-  glCompileShader(fragmentShader2);
-
-  unsigned int shaderProgram;
-  shaderProgram = glCreateProgram();
-  glAttachShader(shaderProgram, vertexShader);
-  glAttachShader(shaderProgram, fragmentShader);
-  glLinkProgram(shaderProgram);
-  glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
-  if (!success) {
-    glGetProgramInfoLog(shaderProgram, 512, NULL, infoLog);
-    std::cout << "ERROR::SHADER::PROGRAM::LINKING_FAILED\n" << infoLog << std::endl;
-  }
-  glUseProgram(shaderProgram);
-
-  unsigned int shaderProgram2;
-  shaderProgram2 = glCreateProgram();
-  glAttachShader(shaderProgram2, vertexShader);
-  glAttachShader(shaderProgram2, fragmentShader2);
-  glLinkProgram(shaderProgram2);
-  glGetProgramiv(shaderProgram2, GL_LINK_STATUS, &success);
-  if (!success) {
-    glGetProgramInfoLog(shaderProgram2, 512, NULL, infoLog);
-    std::cout << "ERROR::SHADER::PROGRAM::LINKING_FAILED\n" << infoLog << std::endl;
-  }
-  glUseProgram(shaderProgram2);
-
-  glDeleteShader(vertexShader);
-  glDeleteShader(fragmentShader);
-  glDeleteShader(fragmentShader2);
-
+  Shader shaderProgram(vertexShaderUrl, fragmentShaderUrl);
+  shaderProgram.use();
 
   //
   // VERTEX SHENANIGANS, VAO, VBO, EBO
@@ -161,16 +89,7 @@ int main() {
     glClearColor(0.1f, 0.2f, 0.2f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    glUseProgram(shaderProgram);
-
-    // new shader color value stuff
-    // float timeValue = glfwGetTime();
-    // float greenValue = (sin(timeValue) / 2.0f) + 0.5f;
-    // int vertexColorLocation = glGetUniformLocation(shaderProgram, "ourColor");
-    //if (vertexColorLocation == -1) {
-    //  std::cout << "ERROR: Can't find uniform location" << std::endl;
-    //}
-    //glUniform4f(vertexColorLocation, 0.0f, greenValue, 0.0f, 1.0f);
+    shaderProgram.use();
 
     // render triangle
     glBindVertexArray(VAO);
