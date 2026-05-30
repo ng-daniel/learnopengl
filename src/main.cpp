@@ -15,6 +15,8 @@ void processInput(GLFWwindow * window);
 const char * vertexShaderUrl = "src/shader.vert";
 const char * fragmentShaderUrl = "src/shader.frag";
 
+float mixValue = 0.2f;
+
 int main() {
   glfwInit();
 
@@ -85,14 +87,17 @@ int main() {
 
   // START OF TEXTURE MAXXING
 
-  unsigned int texture;
-  glGenTextures(1, &texture);
-  glBindTexture(GL_TEXTURE_2D, texture);
-
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+  unsigned int texture[2];
+  glGenTextures(2, texture);
+
+  // first texture
+
+  glBindTexture(GL_TEXTURE_2D, texture[0]);
   int width, height, nColorChannels;
   stbi_set_flip_vertically_on_load(true);
   unsigned char * data = stbi_load(
@@ -110,6 +115,22 @@ int main() {
   glGenerateMipmap(GL_TEXTURE_2D);
   stbi_image_free(data);
 
+  // second texture
+
+  glBindTexture(GL_TEXTURE_2D, texture[1]);
+  data = stbi_load(
+    "src/images/container.jpg", &width, &height, &nColorChannels, 0
+  );
+  if (!data) {
+    std::cout << "Failed to load texture." << std::endl;
+  }
+  std::cout << "W:" << width << " H:" << height << " C:" << nColorChannels << std::endl;
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+  glGenerateMipmap(GL_TEXTURE_2D);
+
+  stbi_image_free(data);
+
   // END OF TEXTURE MAXXING
 
   glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -118,19 +139,31 @@ int main() {
   // toggle wireframe mode
   //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
+  // set texture uniforms in frag shader
+  shaderProgram.setInt("texture1", 0);
+  shaderProgram.setInt("texture2", 1);
+
   while (!glfwWindowShouldClose(window)) {
 
     // input
     processInput(window);
 
     // rendering code
-    glClearColor(0.1f, 0.2f, 0.2f, 1.0f);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    // render stuff
-    glBindTexture(GL_TEXTURE_2D, texture);
-
     shaderProgram.use();
+    float timeValue = glfwGetTime();
+    float mixAmount = mixValue; // (sin(timeValue) / 2.0f) + 0.5f;
+    //std::cout << mixAmount;
+    shaderProgram.setFloat("mixAmount", mixAmount);
+
+    // render stuff
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture[0]);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, texture[1]);
+
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
@@ -150,5 +183,18 @@ void framebuffer_size_callback(GLFWwindow * window, int width, int height) {
 void processInput(GLFWwindow * window) {
   if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
     glfwSetWindowShouldClose(window, true);
+  }
+
+  if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
+  {
+    mixValue += 0.001f; // change this value accordingly (might be too slow or too fast based on system hardware)
+    if(mixValue >= 1.0f)
+        mixValue = 1.0f;
+  }
+  if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
+  {
+    mixValue -= 0.001f; // change this value accordingly (might be too slow or too fast based on system hardware)
+    if (mixValue <= 0.0f)
+      mixValue = 0.0f;
   }
 }
