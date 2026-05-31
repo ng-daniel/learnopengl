@@ -4,6 +4,10 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
 #include "shader.h"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -101,7 +105,7 @@ int main() {
   int width, height, nColorChannels;
   stbi_set_flip_vertically_on_load(true);
   unsigned char * data = stbi_load(
-    "src/images/lookalike_crop.jpg", &width, &height, &nColorChannels, 0
+    "images/lookalike_crop.jpg", &width, &height, &nColorChannels, 0
   );
   if (!data) {
     std::cout << "Failed to load texture." << std::endl;
@@ -119,7 +123,7 @@ int main() {
 
   glBindTexture(GL_TEXTURE_2D, texture[1]);
   data = stbi_load(
-    "src/images/container.jpg", &width, &height, &nColorChannels, 0
+    "images/container.jpg", &width, &height, &nColorChannels, 0
   );
   if (!data) {
     std::cout << "Failed to load texture." << std::endl;
@@ -143,6 +147,17 @@ int main() {
   shaderProgram.setInt("texture1", 0);
   shaderProgram.setInt("texture2", 1);
 
+  //
+  // TRANSFORMATIONS
+  //
+
+  // glm::mat4 trans = glm::mat4(1.0f);
+  // trans = glm::rotate(trans, glm::radians(90.0f), glm::vec3(0.0, 0.0, 1.0));
+  // trans = glm::scale(trans, glm::vec3(0.5, 0.5, 0.5));
+  // shaderProgram.use();
+  // unsigned int transformLoc = glGetUniformLocation(shaderProgram.ID, "transform");
+  // glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
+
   while (!glfwWindowShouldClose(window)) {
 
     // input
@@ -153,16 +168,33 @@ int main() {
     glClear(GL_COLOR_BUFFER_BIT);
 
     shaderProgram.use();
-    float timeValue = glfwGetTime();
+
     float mixAmount = mixValue; // (sin(timeValue) / 2.0f) + 0.5f;
     //std::cout << mixAmount;
     shaderProgram.setFloat("mixAmount", mixAmount);
 
-    // render stuff
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, texture[0]);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, texture[1]);
+
+    // transformation A
+
+    glm::mat4 trans = glm::mat4(1.0f);
+    trans = glm::translate(trans, glm::vec3(0.5f, -0.5f, 0));
+    trans = glm::rotate(trans, (float)glfwGetTime(), glm::vec3(0.0f, 0.0f, 1.0f));
+    unsigned int transformLoc = glGetUniformLocation(shaderProgram.ID, "transform");
+    glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
+
+    glBindVertexArray(VAO);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+
+    // transformation B
+
+    trans = glm::mat4(1.0f);
+    trans = glm::translate(trans, glm::vec3(-0.5f, 0.5f, 0));
+    trans = glm::rotate(trans, (float)glfwGetTime(), glm::vec3(0.0f, 0.0f, 1.0f));
+    glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
 
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);

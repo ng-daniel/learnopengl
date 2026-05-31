@@ -2,6 +2,7 @@
   "dependencies": [
     "opengl",
     "glfw3",
-    "glad"
+    "glad",
+    "glm"
   ]
 }
