@@ -14,6 +14,8 @@
 #include "stb_image.h"
 
 void framebuffer_size_callback(GLFWwindow * window, int width, int height);
+void mouse_callback(GLFWwindow* window, double xpos, double ypos);
+void scroll_callback(GLFWwindow* window, double xoffset, double yoffset);
 void processInput(GLFWwindow * window);
 
 const char * vertexShaderUrl = "src/shader.vert";
@@ -27,6 +29,16 @@ float mixValue = 0.2f;
 glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
 glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
 glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f,  0.0f);
+
+float deltaTime = 0.0f;
+float lastFrame = 0.0f;
+
+bool firstMouse = true;
+float lastX = (float)WIDTH / 2.0f;
+float lastY = (float)HEIGHT / 2.0f;
+float pitch = 0.0f; // flat vertical look direction
+float yaw = 270.0f; // turns to face x 0, z -1, which is towards our objects 
+float fov = 45.0f;
 
 int main() {
   glfwInit();
@@ -218,9 +230,9 @@ int main() {
   //glm::mat4 view = glm::mat4(1.0f);
   //view = glm::translate(view, glm::vec3(0.0f, 0.0f, -5.0f));
   //view = glm::rotate(view, glm::radians(0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-  glm::mat4 projection;
+  // glm::mat4 projection;
   // FOV, width/height ratio, near clip plane, far clip plane
-  projection = glm::perspective(glm::radians(45.0f), (float)WIDTH/(float)HEIGHT, 0.1f, 100.0f); 
+  // projection = glm::perspective(glm::radians(45.0f), (float)WIDTH/(float)HEIGHT, 0.1f, 100.0f); 
 
   glEnable(GL_DEPTH_TEST);
 
@@ -249,7 +261,16 @@ int main() {
                      glm::vec3(0.0f, 0.0f, 0.0f),
                      glm::vec3(0.0f, 1.0f, 0.0f));
 
+  // mouse input
+  glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+  glfwSetCursorPosCallback(window, mouse_callback);
+  glfwSetScrollCallback(window, scroll_callback); 
+
   while (!glfwWindowShouldClose(window)) {
+
+    float currentFrame = glfwGetTime();
+    deltaTime = currentFrame - lastFrame;
+    lastFrame = currentFrame;
 
     // input
     processInput(window);
@@ -278,7 +299,9 @@ int main() {
     //                       glm::vec3(0.0f, 0.0f, 0.0f),
     //                       glm::vec3(0.0f, 1.0f, 0.0f));
     view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
-
+    glm::mat4 projection;
+    // FOV, width/height ratio, near clip plane, far clip plane
+    projection = glm::perspective(glm::radians(fov), (float)WIDTH/(float)HEIGHT, 0.1f, 100.0f); 
 
     int viewLoc = glGetUniformLocation(shaderProgram.ID, "view");
     glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
@@ -332,7 +355,7 @@ void processInput(GLFWwindow * window) {
       mixValue = 0.0f;
   }
 
-  const float cameraSpeed = 0.05f; // adjust accordingly
+  float cameraSpeed = 2.5f * deltaTime; // adjust accordingly
   if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
       cameraPos += cameraSpeed * cameraFront;
   if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
@@ -341,5 +364,56 @@ void processInput(GLFWwindow * window) {
       cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
   if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
       cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+  if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+      cameraPos -= cameraUp * cameraSpeed;
+  if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+      cameraPos += cameraUp * cameraSpeed;
+}
 
+/*
+ * Given mouse Xpos and Ypos:
+ * 1. compute offset from previous position and scale it by sensitivity
+ * 2. accumulate the X offset in a yaw value, and the y offset in a pitch value
+ * 3. compute an X, Y, and Z direction magnitude based on the yaw and pitch via trig
+ * 4. normalize this vector to get the front camera direction
+ */
+void mouse_callback(GLFWwindow * window, double xpos, double ypos) {
+  if (firstMouse)
+  {
+    lastX = xpos;
+    lastY = ypos;
+    firstMouse = false;
+  }
+
+  float xoffset = xpos - lastX;
+  float yoffset = lastY - ypos; 
+  lastX = xpos;
+  lastY = ypos;
+
+  float sensitivity = 0.1f;
+  xoffset *= sensitivity;
+  yoffset *= sensitivity;
+
+  yaw   += xoffset;
+  pitch += yoffset;
+
+  if(pitch > 89.0f)
+    pitch = 89.0f;
+  if(pitch < -89.0f)
+    pitch = -89.0f;
+
+  glm::vec3 direction;
+  direction.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+  direction.y = sin(glm::radians(pitch));
+  direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+  cameraFront = glm::normalize(direction);
+  // std::cout << cameraFront.x << " " << cameraFront.y << " " << cameraFront.z << "\n";
+}
+
+void scroll_callback(GLFWwindow * window, double xoffset, double yoffset) {
+    fov -= (float)yoffset;
+    if (fov < 1.0f)
+        fov = 1.0f;
+    if (fov > 135.0f)
+        fov = 135.0f; 
 }
