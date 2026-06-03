@@ -24,6 +24,10 @@ const int HEIGHT = 800;
 
 float mixValue = 0.2f;
 
+glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
+glm::vec3 cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
+glm::vec3 cameraUp = glm::vec3(0.0f, 1.0f,  0.0f);
+
 int main() {
   glfwInit();
 
@@ -211,14 +215,39 @@ int main() {
   // COORDINATE TRANSFORMATIONS
   //
 
-  glm::mat4 view = glm::mat4(1.0f);
-  view = glm::translate(view, glm::vec3(0.0f, 0.0f, -5.0f));
-  view = glm::rotate(view, glm::radians(0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+  //glm::mat4 view = glm::mat4(1.0f);
+  //view = glm::translate(view, glm::vec3(0.0f, 0.0f, -5.0f));
+  //view = glm::rotate(view, glm::radians(0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
   glm::mat4 projection;
   // FOV, width/height ratio, near clip plane, far clip plane
   projection = glm::perspective(glm::radians(45.0f), (float)WIDTH/(float)HEIGHT, 0.1f, 100.0f); 
 
   glEnable(GL_DEPTH_TEST);
+
+  //
+  // CAMERA???
+  //
+  // basically this involve creating a coordinate system with 3 unit axes
+  // with the camera's position as the origin
+  //
+  //  glm::vec3 cameraPos = glm::vec3(0.0f, 0.0f, 3.0f);
+  //  glm::vec3 cameraTarget = glm::vec3(0.0f, 0.0f, 0.0f); // point towards origin
+  //  glm::vec3 cameraDirection = glm::normalize(cameraPos - cameraTarget);
+  //  // note that the direction vector actually points away from what we're targetting
+  //
+  //  glm::vec3 up = glm::vec3(0.0f, 1.0f, 0.0f);
+  //  glm::vec3 cameraRight = glm::normalize(glm::cross(up, cameraDirection));
+  //
+  //  glm::vec3 cameraUp = glm::cross(cameraDirection, cameraRight);
+  //
+  // these 3 axes + the position allow us to create a mat4 "LookAt" transformation matrix,
+  // but GLM already provides a functionality for these
+
+  // requires position, target, and up direction
+  glm::mat4 view;
+  view = glm::lookAt(glm::vec3(0.0f, 0.0f, 3.0f),
+                     glm::vec3(0.0f, 0.0f, 0.0f),
+                     glm::vec3(0.0f, 1.0f, 0.0f));
 
   while (!glfwWindowShouldClose(window)) {
 
@@ -241,6 +270,16 @@ int main() {
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, texture[1]);
 
+    // camera rotate
+    //    float radius = 10.0f;
+    //    float camX = sin(glfwGetTime()) * radius;
+    //    float camZ = cos(glfwGetTime()) * radius;
+    //    view = glm::lookAt(glm::vec3(camX, 0.0f, camZ),
+    //                       glm::vec3(0.0f, 0.0f, 0.0f),
+    //                       glm::vec3(0.0f, 1.0f, 0.0f));
+    view = glm::lookAt(cameraPos, cameraPos + cameraFront, cameraUp);
+
+
     int viewLoc = glGetUniformLocation(shaderProgram.ID, "view");
     glUniformMatrix4fv(viewLoc, 1, GL_FALSE, glm::value_ptr(view));
     int projectionLoc = glGetUniformLocation(shaderProgram.ID, "projection");
@@ -252,9 +291,9 @@ int main() {
       // arbitrary rotation
       glm::mat4 model = glm::mat4(1.0f);
       model = glm::translate(model, cubePositions[i]);
-      float angle = 20 * i;
+      float angle = 0;
       if (i % 3 == 0) {
-        angle += (float)glfwGetTime() * 10;
+        angle += (float)glfwGetTime() * 100.0f;
       }
       model = glm::rotate(model, glm::radians(angle), glm::vec3(0.5f, 1.0f, 0.3f));
       int modelLoc = glGetUniformLocation(shaderProgram.ID, "model");
@@ -292,4 +331,15 @@ void processInput(GLFWwindow * window) {
     if (mixValue <= 0.0f)
       mixValue = 0.0f;
   }
+
+  const float cameraSpeed = 0.05f; // adjust accordingly
+  if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+      cameraPos += cameraSpeed * cameraFront;
+  if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+      cameraPos -= cameraSpeed * cameraFront;
+  if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+      cameraPos -= glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+  if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+      cameraPos += glm::normalize(glm::cross(cameraFront, cameraUp)) * cameraSpeed;
+
 }
