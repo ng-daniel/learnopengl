@@ -1,9 +1,41 @@
 #version 330 core
 out vec4 FragColor;
 
-uniform vec3 objectColor;
-uniform vec3 lightColor;
+struct Material {
+  vec3 ambient;
+  vec3 diffuse;
+  vec3 specular;
+  float shininess;
+};
+uniform Material material;
+
+struct Light {
+  vec3 position;
+  vec3 ambient;
+  vec3 diffuse;
+  vec3 specular;
+};
+uniform Light light;
+
+uniform vec3 viewPos;
+
+in vec3 FragPos;
+in vec3 Normal;
 
 void main() {
-  FragColor = vec4(objectColor * lightColor, 1.0);
+  
+  vec3 ambient = material.ambient * light.ambient;
+
+  vec3 lightDir = normalize(light.position - FragPos); // technically points towards light
+  float diff = max(dot(Normal, lightDir), 0.0f); // light directness coefficient
+  vec3 diffuse = material.diffuse * diff * light.diffuse;
+
+  vec3 lightReflect = reflect(-lightDir, Normal);
+  vec3 viewDir = normalize(viewPos - FragPos);
+  float spec = pow(max(dot(lightReflect, viewDir), 0.0f), material.shininess);
+  vec3 specular = material.specular * spec * light.specular;
+
+  FragColor = vec4(
+    diffuse + ambient + specular, 1.0
+  );
 }

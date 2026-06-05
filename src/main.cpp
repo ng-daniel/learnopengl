@@ -32,6 +32,7 @@ float lastFrame = 0.0f;
 // positions
 glm::vec3 cubePosition = glm::vec3(0.0f, 0.0f, 0.0f);
 glm::vec3 lightPos = glm::vec3(1.2f, 1.0f, 2.0f);
+float lightSpinRadius = glm::length(glm::vec2(lightPos.x, lightPos.z)); 
 
 /*
  * The order goes:
@@ -133,7 +134,7 @@ int main() {
   glGenBuffers(1, &VBO);
   glBindBuffer(GL_ARRAY_BUFFER, VBO);
   glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-  
+
   glGenVertexArrays(1, &cubeVAO);
   glBindVertexArray(cubeVAO);
   glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
@@ -168,8 +169,6 @@ int main() {
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     
     baseShader.use();
-    baseShader.setVec3("lightColor", 1.0f, 1.0f, 1.0f);
-    baseShader.setVec3("objectColor", 1.0f, 0.5f, 0.31f);
 
     glm::mat4 view = camera.GetViewMatrix();    
     baseShader.setMat4("view", view);
@@ -178,6 +177,25 @@ int main() {
     glm::mat4 model = glm::mat4(1.0f);
     model = glm::translate(model, cubePosition);
     baseShader.setMat4("model", model);
+
+    // cube material
+    baseShader.setVec3("material.ambient", glm::vec3(0.4f, 0.4f, 1.0f));
+    baseShader.setVec3("material.diffuse", glm::vec3(1, 0.5, 0.3));
+    baseShader.setVec3("material.specular", glm::vec3(1, 1, 1));
+    baseShader.setFloat("material.shininess", 32.0f);
+
+    // light params
+    baseShader.setVec3("light.position", lightPos);
+    glm::vec3 lightColor;
+    lightColor.x = sin(glfwGetTime() * 2.0f);
+    lightColor.y = sin(glfwGetTime() * 0.7f);
+    lightColor.z = sin(glfwGetTime() * 1.3f);
+    baseShader.setVec3("light.ambient", lightColor * 0.1f);
+    baseShader.setVec3("light.diffuse", lightColor * 0.5f);
+    baseShader.setVec3("light.specular", glm::vec3(1.0f, 1.0f, 1.0f));
+
+    // misc params
+    baseShader.setVec3("viewPos", camera.Position);
 
     glBindVertexArray(cubeVAO);
     glDrawArrays(GL_TRIANGLES, 0, 36);
@@ -189,6 +207,12 @@ int main() {
     model = glm::translate(model, lightPos);
     model = glm::scale(model, glm::vec3(0.2f)); // smaller cube
     lightCubeShader.setMat4("model", model);
+
+    lightCubeShader.setVec3("lightColor", lightColor);
+
+    // make cube spin
+    lightPos.x = lightSpinRadius * glm::cos(glfwGetTime());
+    lightPos.z = lightSpinRadius * glm::sin(glfwGetTime());
 
     glBindVertexArray(lightVAO);
     glDrawArrays(GL_TRIANGLES, 0, 36);
