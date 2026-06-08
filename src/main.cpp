@@ -1,5 +1,6 @@
 #include <iostream>
 #include <cmath>
+#include <string>
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -81,7 +82,7 @@ int main() {
 
   // shaders
 
-  Shader baseShader("src/basic_lighting.vert", "src/basic_lighting.frag");
+  Shader baseShader("src/basic_lighting.vert", "src/basic_lighting_2.frag");
   Shader lightCubeShader("src/lamp.vert", "src/lamp.frag");
 
   // setup objects
@@ -141,6 +142,12 @@ int main() {
     glm::vec3( 1.5f,  0.2f, -1.5f),
     glm::vec3(-1.3f,  1.0f, -1.5f)
   };
+  glm::vec3 lightPositions[] = {
+    glm::vec3(0.7f, 0.2f, 2.0f),
+    glm::vec3(2.3f, -3.3f, -4.0f),
+    glm::vec3(-4.0f, 2.0f, -12.0f),
+    glm::vec3(0.0f, 0.0f, -3.0f)
+  };
 
   unsigned int VBO, cubeVAO;
   glGenBuffers(1, &VBO);
@@ -197,21 +204,46 @@ int main() {
     baseShader.setFloat("material.shininess", 32.0f);
 
     // light params
-    baseShader.setVec3("light.position", camera.Position);
-    baseShader.setVec3("light.direction", glm::vec3(0, -1.0f, 0));
     glm::vec3 lightColor = glm::vec3(1.0f);
-    lightColor.x = sin(glfwGetTime() * 2.0f);
-    lightColor.y = sin(glfwGetTime() * 0.7f);
-    lightColor.z = sin(glfwGetTime() * 1.3f);
+    // lightColor.x = sin(glfwGetTime() * 2.0f);
+    // lightColor.y = sin(glfwGetTime() * 0.7f);
+    // lightColor.z = sin(glfwGetTime() * 1.3f);
     lightColor = glm::abs(lightColor);
 
-    baseShader.setVec3("light.ambient", lightColor * 0.1f);
-    baseShader.setVec3("light.diffuse", lightColor * 0.5f);
-    baseShader.setVec3("light.specular", glm::vec3(1.0f, 1.0f, 1.0f));
+    // directional light
+    baseShader.setVec3("dirLight.direction", glm::vec3(-0.2f, -1.0f, -0.3f));
+    baseShader.setVec3("dirLight.ambient", lightColor * 0.05f);
+    baseShader.setVec3("dirLight.diffuse", lightColor * 0.4f);
+    baseShader.setVec3("dirLight.specular", glm::vec3(0.5f, 0.5f, 0.5f));
 
-    baseShader.setFloat("light.constant", 1.0f);
-    baseShader.setFloat("light.linear", -0.5f);
-    baseShader.setFloat("light.quadratic", 0.05f);
+    // point lights
+
+    baseShader.use();
+    for (int i = 0; i < 4; i++) {
+      std::string number = std::to_string(i);
+      baseShader.setVec3("pointLights[" + number + "].position", lightPositions[i]);
+      baseShader.setVec3("pointLights[" + number + "].ambient", lightColor * 0.05f);
+      baseShader.setVec3("pointLights[" + number + "].diffuse", lightColor * 0.8f);
+      baseShader.setVec3("pointLights[" + number + "].specular", glm::vec3(1.0f, 1.0f, 1.0f));
+      baseShader.setFloat("pointLights[" + number + "].constant", 1.0f);
+      baseShader.setFloat("pointLights[" + number + "].linear", 0.09f);
+      baseShader.setFloat("pointLights[" + number + "].quadratic", 0.032f);
+    }
+
+    lightCubeShader.use();
+    for (int i = 0; i < 4; i++) {
+      lightCubeShader.setMat4("view", view);
+      lightCubeShader.setMat4("projection", projection);
+      glm::mat4 model = glm::mat4(1.0f);
+      model = glm::translate(model, lightPositions[i]);
+      model = glm::scale(model, glm::vec3(0.2f));
+      lightCubeShader.setMat4("model", model);
+      lightCubeShader.setVec3("lightColor", lightColor);
+      glBindVertexArray(lightVAO);
+      glDrawArrays(GL_TRIANGLES, 0, 36);
+    }
+    
+    baseShader.use();
 
     // misc params
     baseShader.setVec3("viewPos", camera.Position);
@@ -221,29 +253,12 @@ int main() {
     {
       glm::mat4 model = glm::mat4(1.0f);
       model = glm::translate(model, cubePositions[i]);
-      float angle = 20.0f * i;
+      float angle = 20.0f * i + glfwGetTime() * 25.0f;
       model = glm::rotate(model, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
       baseShader.setMat4("model", model);
 
       glDrawArrays(GL_TRIANGLES, 0, 36);
     }
-
-    lightCubeShader.use();
-    lightCubeShader.setMat4("view", view);
-    lightCubeShader.setMat4("projection", projection);
-    model = glm::mat4(1.0f);
-    model = glm::translate(model, lightPos);
-    model = glm::scale(model, glm::vec3(0.2f)); // smaller cube
-    lightCubeShader.setMat4("model", model);
-
-    lightCubeShader.setVec3("lightColor", lightColor);
-
-    // make cube spin
-    lightPos.x = lightSpinRadius * glm::cos(glfwGetTime());
-    lightPos.z = lightSpinRadius * glm::sin(glfwGetTime());
-
-    glBindVertexArray(lightVAO);
-    glDrawArrays(GL_TRIANGLES, 0, 36);
 
     // events and double buff
     // ------
@@ -253,6 +268,10 @@ int main() {
 
   glfwTerminate();
   return 0;
+}
+
+void DrawPointCube(glm::vec3 position, glm::vec3 color) {
+  // TODO
 }
 
 void framebuffer_size_callback(GLFWwindow * window, int width, int height) {
