@@ -3,6 +3,7 @@
     "opengl",
     "glfw3",
     "glad",
-    "glm"
+    "glm",
+    "assimp"
   ]
 }

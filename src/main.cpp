@@ -26,6 +26,9 @@ float lastX = SCR_WIDTH / 2.0f;
 float lastY = SCR_HEIGHT / 2.0f;
 bool firstMouse = true;
 
+// keyboard mouse
+float keyboardPanSensitivity = 0.25f;
+
 // timing
 float deltaTime = 0.0f;	
 float lastFrame = 0.0f;
@@ -296,6 +299,15 @@ void processInput(GLFWwindow * window) {
       camera.ProcessKeyboard(UP, deltaTime);
   if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
       camera.ProcessKeyboard(DOWN, deltaTime);
+
+  if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS)
+      camera.ProcessMouseMovement(0, keyboardPanSensitivity);
+  if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS)
+      camera.ProcessMouseMovement(0, -keyboardPanSensitivity);
+  if (glfwGetKey(window, GLFW_KEY_LEFT) == GLFW_PRESS)
+      camera.ProcessMouseMovement(-keyboardPanSensitivity, 0);
+  if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS)
+      camera.ProcessMouseMovement(keyboardPanSensitivity, 0);
 }
 
 /*
