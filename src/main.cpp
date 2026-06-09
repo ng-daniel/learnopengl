@@ -45,11 +45,7 @@ float lightSpinRadius = glm::length(glm::vec2(lightPos.x, lightPos.z));
  * 3. Setup shaders
  * 4. Setup objects
  * 5. Start render loop
- * 
- * 
- * 
  */
-
 int main() {
   
   // initialize
