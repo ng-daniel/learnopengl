@@ -47,7 +47,27 @@ class Mesh {
       setupMesh();
     }
     void Draw(Shader &shader) {
-     
+      unsigned int nDiff = 1;
+      unsigned int nSpec = 1;
+      for (int i = 0; i < textures.size(); i++) {
+        glActiveTexture(GL_TEXTURE0 + i);
+        
+        std::string name = textures[i].type;
+        std::string number;
+        if (name == "texture_diffusue") {
+          number = std::to_string(nDiff++);
+        } else if (name == "texture_specular") {
+          number = std::to_string(nSpec);
+        }
+        
+        shader.setInt(("material." + name + number).c_str(), i);
+        glBindTexture(GL_TEXTURE_2D, textures[i].id);
+      }
+      glActiveTexture(GL_TEXTURE0);
+
+      glBindVertexArray(VAO);
+      glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, 0);
+      glBindVertexArray(0);
     }
 
   private:
