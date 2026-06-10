@@ -15,7 +15,6 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include "shader.h"
-#include "camera.h"
 
 
 struct Vertex {
@@ -29,6 +28,7 @@ struct Texture {
   std::string type;
 };
 
+/// @brief Meshmaxxer
 class Mesh {
   
   public:
@@ -46,6 +46,9 @@ class Mesh {
 
       setupMesh();
     }
+
+    /// @brief Renders the mesh to the scene, including the VAO and its textures.
+    /// @param shader The shader you want to render the mesh with.
     void Draw(Shader &shader) {
       unsigned int nDiff = 1;
       unsigned int nSpec = 1;
@@ -72,6 +75,9 @@ class Mesh {
 
   private:
     unsigned int VAO, VBO, EBO;
+    
+    /// @brief Initializes GPU buffer objects 
+    /// with the correct vertex data and indices
     void setupMesh() {
       glGenVertexArrays(1, &VAO);
       glGenBuffers(1, &VBO);
