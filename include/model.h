@@ -122,6 +122,8 @@ class Model
         );
         textures.insert(textures.end(), diffuseMaps.begin(), diffuseMaps.end());
       }
+
+      return Mesh(vertices, indices, textures);
     }
     std::vector<Texture> loadMaterialTextures(aiMaterial * mat,
       aiTextureType type, std::string typeName) {
@@ -141,16 +143,17 @@ class Model
     }
 
     unsigned int TextureFromFile(const char * file, std::string directory) {
-      stbi_set_flip_vertically_on_load(true);
+      //stbi_set_flip_vertically_on_load(true);
       glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-      char * texturePath = std::strcat((char*)directory.c_str(), file);
+      std::string texturePath = directory + "/" + file;
+      std::cout << texturePath << "\n";
 
       unsigned int texture;
       glGenTextures(1, &texture);
 
       int width, height, nColorChannels;
       unsigned char * data = stbi_load(
-        texturePath, &width, &height, &nColorChannels, 0
+        texturePath.c_str(), &width, &height, &nColorChannels, 0
       );
       if (!data) {
         std::cout << "Failed to load texture." << std::endl;

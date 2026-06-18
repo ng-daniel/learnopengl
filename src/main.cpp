@@ -96,6 +96,8 @@ int main() {
     glm::mat4 model = glm::mat4(1.0f);
     baseShader.setMat4("model", model);
 
+    myModel.Draw(baseShader);
+  
     // events and double buff
     // ------
     glfwPollEvents();
