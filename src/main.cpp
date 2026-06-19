@@ -69,6 +69,7 @@ int main() {
 
   Shader baseShader("src/basic.vert", "src/basic.frag");
   Model myModel = Model("assets/pigeon/D0901B73.obj");
+  Model ryujin = Model("assets/ryujin/ryujin5.obj");
 
   while (!glfwWindowShouldClose(window)) {
     
@@ -95,8 +96,12 @@ int main() {
     baseShader.setMat4("projection", projection);
     glm::mat4 model = glm::mat4(1.0f);
     baseShader.setMat4("model", model);
-
     myModel.Draw(baseShader);
+
+    model = glm::translate(model, glm::vec3(5.0f, 0.0f, 5.0f));
+    model = glm::scale(model, glm::vec3(3.0f, 3.0f, 3.0f));
+    baseShader.setMat4("model", model);
+    ryujin.Draw(baseShader);
   
     // events and double buff
     // ------
