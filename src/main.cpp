@@ -34,6 +34,14 @@ float keyboardPanSensitivity = 0.25f;
 float deltaTime = 0.0f;	
 float lastFrame = 0.0f;
 
+struct Material {
+  glm::vec3 ambient;
+  glm::vec3 diffuse;
+  glm::vec3 specular;
+  float shininess;
+};
+void setMaterialUniforms(Shader & shader, Material & material);
+
 int main() {
   
   // initialize
@@ -68,8 +76,35 @@ int main() {
   glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
   Shader baseShader("src/basic.vert", "src/basic.frag");
+  Shader lightMaterialShader("src/basic.vert", "src/basic_lighting_2.frag");
+
   Model myModel = Model("assets/pigeon/D0901B73.obj");
+  Material myModelMaterial = {
+    glm::vec3(0.2f, 0.2f, 0.2f),
+    glm::vec3(0.5f, 0.5f, 0.5f),
+    glm::vec3(1.0f, 1.0f, 1.0f),
+    32.0
+  };
+
   Model ryujin = Model("assets/ryujin/ryujin5.obj");
+  Material ryujinMaterial = {
+    glm::vec3(0.2f, 0.2f, 0.2f),
+    glm::vec3(0.5f, 0.5f, 0.5f),
+    glm::vec3(1.0f, 1.0f, 1.0f),
+    32.0
+  };
+
+  struct DirectionalLight {
+    glm::vec3 direction;
+    glm::vec3 ambient;
+    glm::vec3 diffuse;
+    glm::vec3 specular;
+  } dirLight = {
+    glm::vec3(-0.2f, -1.0f, -0.3f),
+    glm::vec3(0.05f, 0.05f, 0.05f),
+    glm::vec3(0.8f, 0.8f, 0.8f),
+    glm::vec3(0.5f, 0.5f, 0.5f)
+  };
 
   while (!glfwWindowShouldClose(window)) {
     
@@ -88,20 +123,28 @@ int main() {
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     
-    baseShader.use();
+    lightMaterialShader.use();
+    lightMaterialShader.setVec3("viewPos", camera.Position);
+
+    lightMaterialShader.setVec3("dirLight.direction", dirLight.direction);
+    lightMaterialShader.setVec3("dirLight.ambient", dirLight.ambient);
+    lightMaterialShader.setVec3("dirLight.diffuse", dirLight.diffuse);
+    lightMaterialShader.setVec3("dirLight.specular", dirLight.specular);
 
     glm::mat4 view = camera.GetViewMatrix();    
-    baseShader.setMat4("view", view);
+    lightMaterialShader.setMat4("view", view);
     glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
-    baseShader.setMat4("projection", projection);
+    lightMaterialShader.setMat4("projection", projection);
     glm::mat4 model = glm::mat4(1.0f);
-    baseShader.setMat4("model", model);
-    myModel.Draw(baseShader);
+    lightMaterialShader.setMat4("model", model);
+    setMaterialUniforms(lightMaterialShader, myModelMaterial);
+    myModel.Draw(lightMaterialShader);
 
     model = glm::translate(model, glm::vec3(5.0f, 0.0f, 5.0f));
     model = glm::scale(model, glm::vec3(3.0f, 3.0f, 3.0f));
-    baseShader.setMat4("model", model);
-    ryujin.Draw(baseShader);
+    lightMaterialShader.setMat4("model", model);
+    setMaterialUniforms(lightMaterialShader, ryujinMaterial);
+    ryujin.Draw(lightMaterialShader);
   
     // events and double buff
     // ------
@@ -175,4 +218,11 @@ void mouse_callback(GLFWwindow * window, double xpos, double ypos) {
 
 void scroll_callback(GLFWwindow * window, double xoffset, double yoffset) {
     camera.ProcessMouseScroll(yoffset);
+}
+
+void setMaterialUniforms(Shader & shader, Material & material) {
+  shader.setVec3("material.ambient", material.ambient);
+  shader.setVec3("material.diffuse", material.diffuse);
+  shader.setVec3("material.specular", material.specular);
+  shader.setFloat("material.shininess", material.shininess);
 }

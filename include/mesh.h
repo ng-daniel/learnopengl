@@ -58,10 +58,10 @@ class Mesh {
         
         std::string name = textures[i].type;
         std::string number;
-        if (name == "texture_diffusue") {
+        if (name == "texture_diffuse") {
           number = std::to_string(nDiff++);
         } else if (name == "texture_specular") {
-          number = std::to_string(nSpec);
+          number = std::to_string(nSpec++);
         }
         
         shader.setInt(("material." + name + number).c_str(), i);
