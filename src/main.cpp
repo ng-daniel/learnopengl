@@ -91,7 +91,24 @@ int main() {
     glm::vec3(0.2f, 0.2f, 0.2f),
     glm::vec3(0.5f, 0.5f, 0.5f),
     glm::vec3(1.0f, 1.0f, 1.0f),
+    5.0
+  };
+
+  Model cube = Model("assets/cube/cube.obj");
+  Material cubeMaterial = {
+    glm::vec3(0.2f, 0.2f, 0.2f),
+    glm::vec3(0.5f, 0.5f, 0.5f),
+    glm::vec3(1.0f, 1.0f, 1.0f),
     32.0
+  };
+  struct PointLight {
+    glm::vec3 position;
+    glm::vec3 ambient;
+    glm::vec3 diffuse;
+    glm::vec3 specular;
+    float constant;
+    float linear;
+    float quadratic;
   };
 
   struct DirectionalLight {
@@ -101,9 +118,22 @@ int main() {
     glm::vec3 specular;
   } dirLight = {
     glm::vec3(-0.2f, -1.0f, -0.3f),
+    glm::vec3(0.2f, 0.2f, 0.2f),
+    glm::vec3(0.6f, 0.6f, 0.6f),
+    glm::vec3(1.0f, 1.0f, 1.0f)
+  };
+
+  glm::vec3 position = glm::vec3(2.0f, 0.0f, 2.0f); // point light position
+  float radius = glm::length(position);
+  float lightSpeed = 5.0f; // speed of light movement
+  PointLight pointLights = {
+    position,
     glm::vec3(0.05f, 0.05f, 0.05f),
-    glm::vec3(0.8f, 0.8f, 0.8f),
-    glm::vec3(0.5f, 0.5f, 0.5f)
+    glm::vec3(10.0f, 10.0f, 10.0f),
+    glm::vec3(0.5f, 0.5f, 0.5f),
+    1.0f,
+    0.09f,
+    0.032f
   };
 
   while (!glfwWindowShouldClose(window)) {
@@ -130,22 +160,59 @@ int main() {
     lightMaterialShader.setVec3("dirLight.ambient", dirLight.ambient);
     lightMaterialShader.setVec3("dirLight.diffuse", dirLight.diffuse);
     lightMaterialShader.setVec3("dirLight.specular", dirLight.specular);
+    
+    glm::vec3 lightPos = glm::vec3(radius * cos(lightSpeed * glfwGetTime()), radius * 0.5f * sin(lightSpeed * 1.2f * glfwGetTime()) + 1.2f, radius * sin(lightSpeed * glfwGetTime()));
+    pointLights.position = lightPos;
+
+
+    // light params
+    glm::vec3 lightColor = glm::vec3(1.0f);
+    lightColor.x = sin(glfwGetTime() * 2.0f);
+    lightColor.y = sin(glfwGetTime() * 0.7f);
+    lightColor.z = sin(glfwGetTime() * 1.3f);
+    lightColor = glm::abs(lightColor);
+    pointLights.ambient = lightColor * glm::vec3(0.05f);
+    pointLights.diffuse = lightColor * glm::vec3(0.8f);
+
+    lightMaterialShader.setVec3("pointLights[0].position", pointLights.position);
+    lightMaterialShader.setVec3("pointLights[0].ambient", pointLights.ambient);
+    lightMaterialShader.setVec3("pointLights[0].diffuse", pointLights.diffuse);
+    lightMaterialShader.setVec3("pointLights[0].specular", pointLights.specular);
+    lightMaterialShader.setFloat("pointLights[0].constant", pointLights.constant);
+    lightMaterialShader.setFloat("pointLights[0].linear", pointLights.linear);
+    lightMaterialShader.setFloat("pointLights[0].quadratic", pointLights.quadratic);
 
     glm::mat4 view = camera.GetViewMatrix();    
     lightMaterialShader.setMat4("view", view);
     glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
     lightMaterialShader.setMat4("projection", projection);
-    glm::mat4 model = glm::mat4(1.0f);
+    glm::mat4 model;
+
+      
+    model = glm::mat4(1.0f);
+    model = glm::translate(model, lightPos);
+    model = glm::scale(model, glm::vec3(0.1f, 0.1f, 0.1f));
+    baseShader.use();
+    baseShader.setMat4("view", view);
+    baseShader.setMat4("projection", projection);
+    baseShader.setMat4("model", model);
+    setMaterialUniforms(baseShader, cubeMaterial);
+    cube.Draw(baseShader);
+    
+    lightMaterialShader.use();
+
+    model = glm::mat4(1.0f);
+    model = glm::scale(model, glm::vec3(0.1f, 0.1f, 0.1f));
     lightMaterialShader.setMat4("model", model);
     setMaterialUniforms(lightMaterialShader, myModelMaterial);
     myModel.Draw(lightMaterialShader);
 
-    model = glm::translate(model, glm::vec3(5.0f, 0.0f, 5.0f));
-    model = glm::scale(model, glm::vec3(3.0f, 3.0f, 3.0f));
+    model = glm::mat4(1.0f);
+    model = glm::translate(model, glm::vec3(1.0f, 0.0f, 1.0f));
     lightMaterialShader.setMat4("model", model);
     setMaterialUniforms(lightMaterialShader, ryujinMaterial);
     ryujin.Draw(lightMaterialShader);
-  
+
     // events and double buff
     // ------
     glfwPollEvents();
