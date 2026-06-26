@@ -17,6 +17,7 @@ void framebuffer_size_callback(GLFWwindow * window, int width, int height);
 void mouse_callback(GLFWwindow * window, double xpos, double ypos);
 void scroll_callback(GLFWwindow * window, double xoffset, double yoffset);
 void processInput(GLFWwindow * window);
+void drawFinalQuad(uint quadVAO, Shader & shader);
 
 const int SCR_WIDTH = 800;
 const int SCR_HEIGHT = 800;
@@ -77,6 +78,7 @@ int main() {
 
   Shader baseShader("src/basic.vert", "src/basic.frag");
   Shader lightMaterialShader("src/basic.vert", "src/basic_lighting_2.frag");
+  Shader postProcessingShader("src/post_processing.vert", "src/post_processing.frag");
 
   Model myModel = Model("assets/pigeon/D0901B73.obj");
   Material myModelMaterial = {
@@ -136,6 +138,91 @@ int main() {
     0.032f
   };
 
+  // setup framebuffer with color and depth attachments
+  uint framebuffer;
+  glGenFramebuffers(1, &framebuffer);
+  glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+
+  uint colorTextureBuffer;
+  glGenTextures(1, &colorTextureBuffer);
+  glBindTexture(GL_TEXTURE_2D, colorTextureBuffer);
+  glTexImage2D(
+    GL_TEXTURE_2D,
+    0,
+    GL_RGB, 
+    SCR_WIDTH, 
+    SCR_HEIGHT, 
+    0, 
+    GL_RGB, 
+    GL_UNSIGNED_BYTE, 
+    NULL
+  );
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  glBindTexture(GL_TEXTURE_2D, 0);
+  glFramebufferTexture2D(
+    GL_FRAMEBUFFER, 
+    GL_COLOR_ATTACHMENT0, 
+    GL_TEXTURE_2D, 
+    colorTextureBuffer, 
+    0
+  );
+
+  uint rbo;
+  glGenRenderbuffers(1, &rbo);
+  glBindRenderbuffer(GL_RENDERBUFFER, rbo);
+  glRenderbufferStorage(
+    GL_RENDERBUFFER, 
+    GL_DEPTH24_STENCIL8, 
+    SCR_WIDTH, 
+    SCR_HEIGHT
+  );
+  glFramebufferRenderbuffer(
+    GL_FRAMEBUFFER, 
+    GL_DEPTH_STENCIL_ATTACHMENT,
+    GL_RENDERBUFFER,
+    rbo
+  );
+
+  // render quad for post-processing
+  float quadVertices[] = {
+    // positions   // texCoords
+    -1.0f,  1.0f, 0.0f, 0.0f, 1.0f, // top left  
+    -1.0f, -1.0f, 0.0f, 0.0f, 0.0f, // bot left
+     1.0f, -1.0f, 0.0f, 1.0f, 0.0f, // bot right
+     1.0f,  1.0f, 0.0f, 1.0f, 1.0f, // top right
+  };
+  int quadIndices[] = {
+    0, 1, 2,
+    2, 3, 0
+  };
+  uint quadVAO, quadVBO, quadEBO;
+  glGenVertexArrays(1, &quadVAO);
+  glGenBuffers(1, &quadVBO);
+  glGenBuffers(1, &quadEBO);
+
+  glBindVertexArray(quadVAO);
+  glBindBuffer(GL_ARRAY_BUFFER, quadVBO);
+  glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
+  
+  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, quadEBO);
+  glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(quadIndices), quadIndices, GL_STATIC_DRAW);
+  
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+  glEnableVertexAttribArray(0);
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+  glEnableVertexAttribArray(1);
+  
+  glBindVertexArray(0);
+
+  if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+  {
+      std::cout << "Framebuffer incomplete\n";
+  }
+  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
   while (!glfwWindowShouldClose(window)) {
     
     // per-frame time logic
@@ -150,8 +237,10 @@ int main() {
 
     // rendering
     // ---------
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+    glClearColor(0.0f, 0.025f, 0.05f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_DEPTH_TEST);
     
     lightMaterialShader.use();
     lightMaterialShader.setVec3("viewPos", camera.Position);
@@ -163,7 +252,6 @@ int main() {
     
     glm::vec3 lightPos = glm::vec3(radius * cos(lightSpeed * glfwGetTime()), radius * 0.5f * sin(lightSpeed * 1.2f * glfwGetTime()) + 1.2f, radius * sin(lightSpeed * glfwGetTime()));
     pointLights.position = lightPos;
-
 
     // light params
     glm::vec3 lightColor = glm::vec3(1.0f);
@@ -187,7 +275,6 @@ int main() {
     glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
     lightMaterialShader.setMat4("projection", projection);
     glm::mat4 model;
-
       
     model = glm::mat4(1.0f);
     model = glm::translate(model, lightPos);
@@ -212,6 +299,20 @@ int main() {
     lightMaterialShader.setMat4("model", model);
     setMaterialUniforms(lightMaterialShader, ryujinMaterial);
     ryujin.Draw(lightMaterialShader);
+
+    // post-processing
+    // ---------------
+
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    
+    postProcessingShader.use();
+    glBindVertexArray(quadVAO);
+    glDisable(GL_DEPTH_TEST);
+    glBindTexture(GL_TEXTURE_2D, colorTextureBuffer);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+    glBindVertexArray(0);
 
     // events and double buff
     // ------
@@ -292,4 +393,8 @@ void setMaterialUniforms(Shader & shader, Material & material) {
   shader.setVec3("material.diffuse", material.diffuse);
   shader.setVec3("material.specular", material.specular);
   shader.setFloat("material.shininess", material.shininess);
+}
+
+void drawFinalQuad(uint quadVAO, Shader & shader) {
+
 }
