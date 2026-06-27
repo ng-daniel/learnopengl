@@ -23,7 +23,7 @@ const int SCR_WIDTH = 800;
 const int SCR_HEIGHT = 800;
 
 // camera
-Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
+Camera camera(glm::vec3(0.0f, 0.5f, 5.0f));
 float lastX = SCR_WIDTH / 2.0f;
 float lastY = SCR_HEIGHT / 2.0f;
 bool firstMouse = true;
@@ -87,14 +87,18 @@ int main() {
     glm::vec3(1.0f, 1.0f, 1.0f),
     32.0
   };
+  glm::vec3 pigeonRotation = glm::vec3(0.0f, 0.0f, 0.0f);
+  float pigeonRotateRate = 100.0f;
 
   Model ryujin = Model("assets/ryujin/ryujin5.obj");
   Material ryujinMaterial = {
     glm::vec3(0.2f, 0.2f, 0.2f),
     glm::vec3(0.5f, 0.5f, 0.5f),
     glm::vec3(1.0f, 1.0f, 1.0f),
-    5.0
+    32.0
   };
+  glm::vec3 ryujinRotation = glm::vec3(0.0f, 0.0f, 0.0f);
+  float ryujinRotateRate = 25.0f;
 
   Model cube = Model("assets/cube/cube.obj");
   Material cubeMaterial = {
@@ -112,6 +116,8 @@ int main() {
     float linear;
     float quadratic;
   };
+  glm::vec3 cubeRotation = glm::vec3(0.0f, 0.0f, 0.0f);
+  float cubeRotateRate = 0.5f;
 
   struct DirectionalLight {
     glm::vec3 direction;
@@ -120,8 +126,8 @@ int main() {
     glm::vec3 specular;
   } dirLight = {
     glm::vec3(-0.2f, -1.0f, -0.3f),
-    glm::vec3(0.2f, 0.2f, 0.2f),
-    glm::vec3(0.6f, 0.6f, 0.6f),
+    glm::vec3(0.4f, 0.4f, 0.4f),
+    glm::vec3(0.5f, 0.5f, 0.5f),
     glm::vec3(1.0f, 1.0f, 1.0f)
   };
 
@@ -131,8 +137,8 @@ int main() {
   PointLight pointLights = {
     position,
     glm::vec3(0.05f, 0.05f, 0.05f),
-    glm::vec3(10.0f, 10.0f, 10.0f),
-    glm::vec3(0.5f, 0.5f, 0.5f),
+    glm::vec3(0.8f, 0.8f, 0.8f),
+    glm::vec3(1.0f, 1.0f, 1.0f),
     1.0f,
     0.09f,
     0.032f
@@ -238,7 +244,8 @@ int main() {
     // rendering
     // ---------
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-    glClearColor(0.0f, 0.025f, 0.05f, 1.0f);
+    // glClearColor(0.0f, 0.025f, 0.05f, 1.0f);
+    glClearColor(0.9f, 0.9f, 0.9f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_DEPTH_TEST);
     
@@ -250,7 +257,11 @@ int main() {
     lightMaterialShader.setVec3("dirLight.diffuse", dirLight.diffuse);
     lightMaterialShader.setVec3("dirLight.specular", dirLight.specular);
     
-    glm::vec3 lightPos = glm::vec3(radius * cos(lightSpeed * glfwGetTime()), radius * 0.5f * sin(lightSpeed * 1.2f * glfwGetTime()) + 1.2f, radius * sin(lightSpeed * glfwGetTime()));
+    glm::vec3 lightPos = glm::vec3(
+      radius * cos(lightSpeed * glfwGetTime()),
+      radius * 0.5f * sin(lightSpeed * 1.2f * glfwGetTime()) + 1.2f,
+      radius * sin(lightSpeed * glfwGetTime())
+    );
     pointLights.position = lightPos;
 
     // light params
@@ -290,12 +301,25 @@ int main() {
 
     model = glm::mat4(1.0f);
     model = glm::scale(model, glm::vec3(0.1f, 0.1f, 0.1f));
+    float birdSpeed = 2.0f;
+    float birdRadius = 15.0f;
+    glm::vec3 birdPos = glm::vec3(
+      birdRadius * cos(birdSpeed * glfwGetTime()),
+      birdRadius * 0.5f * sin(birdSpeed * 1.2f * glfwGetTime()) + 1.2f,
+      birdRadius * sin(birdSpeed * glfwGetTime())
+    );
+    model = glm::translate(model, birdPos);
+    model = glm::rotate(model, glm::radians(pigeonRotateRate * (float)glfwGetTime()), glm::vec3(0.0f, 1.0f, 0.0f));
     lightMaterialShader.setMat4("model", model);
     setMaterialUniforms(lightMaterialShader, myModelMaterial);
     myModel.Draw(lightMaterialShader);
 
+    float ryujinHeight = 1.0f;
     model = glm::mat4(1.0f);
-    model = glm::translate(model, glm::vec3(1.0f, 0.0f, 1.0f));
+    model = glm::translate(model, glm::vec3(0.0f, -0.5f * ryujinHeight, 0.0f));
+    model = glm::translate(model, glm::vec3(0.0f, ryujinHeight, 0.0f));
+    model = glm::rotate(model, glm::radians(ryujinRotateRate * (float)glfwGetTime()), glm::vec3(1.0f, 0.0f, 1.0f));
+    model = glm::translate(model, glm::vec3(0.0f, -ryujinHeight, 0.0f));
     lightMaterialShader.setMat4("model", model);
     setMaterialUniforms(lightMaterialShader, ryujinMaterial);
     ryujin.Draw(lightMaterialShader);
@@ -393,8 +417,4 @@ void setMaterialUniforms(Shader & shader, Material & material) {
   shader.setVec3("material.diffuse", material.diffuse);
   shader.setVec3("material.specular", material.specular);
   shader.setFloat("material.shininess", material.shininess);
-}
-
-void drawFinalQuad(uint quadVAO, Shader & shader) {
-
 }

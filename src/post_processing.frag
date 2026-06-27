@@ -13,7 +13,7 @@ void main() {
 
   // chromatic aberration
   
-  float shiftFactor = 0.02f;
+  float shiftFactor = 0.05f;
   vec2 distFromCenter = TexCoords - vec2(0.5f);
   vec2 shiftVector = clamp(shiftFactor * distFromCenter, vec2(-0.5f), vec2(0.5f)); 
 
