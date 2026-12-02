@@ -324,6 +324,16 @@ int main() {
     setMaterialUniforms(lightMaterialShader, ryujinMaterial);
     ryujin.Draw(lightMaterialShader);
 
+    ryujinHeight = 5.0f;
+    model = glm::mat4(1.0f);
+    model = glm::translate(model, glm::vec3(0.0f, -0.5f * ryujinHeight, 0.0f));
+    model = glm::translate(model, glm::vec3(0.0f, ryujinHeight, 0.0f));
+    model = glm::rotate(model, glm::radians(ryujinRotateRate * (float)glfwGetTime()), glm::vec3(1.0f, 0.0f, 1.0f));
+    model = glm::translate(model, glm::vec3(0.0f, -ryujinHeight, 0.0f));
+    lightMaterialShader.setMat4("model", model);
+    setMaterialUniforms(lightMaterialShader, ryujinMaterial);
+    ryujin.Draw(lightMaterialShader);
+
     // post-processing
     // ---------------
 
